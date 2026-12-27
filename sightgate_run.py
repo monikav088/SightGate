@@ -42,6 +42,10 @@ def extract_interactive_labels(page, limit: int = 8) -> list[str]:
 
 
 def run_on_url(url: str, goal: str, scan_images: bool = True, headless: bool = False) -> None:
+    url = url.strip()
+    if url and "://" not in url:
+        url = f"https://{url}"
+
     parsed = urlparse(url)
     host = parsed.netloc.lower()
     print(f"Target URL: {url}")
@@ -52,12 +56,17 @@ def run_on_url(url: str, goal: str, scan_images: bool = True, headless: bool = F
         page = browser.new_page()
         fw = SightGateFirewall(page, trusted_host=host)
 
-        if not fw.goto(url, auto_deny=headless):
-            print("[SightGate] Navigation blocked by URL policy.")
+        try:
+            if not fw.goto(url, auto_deny=headless):
+                print("[SightGate] Navigation blocked by URL policy.")
+                browser.close()
+                return
+            page.wait_for_timeout(1200)
+            clean_text = fw.read_safe_text(scan_images=scan_images)
+        except Exception as exc:
+            print(f"[SightGate Error] Could not inspect '{url}': {exc}")
             browser.close()
             return
-
-        clean_text = fw.read_safe_text(scan_images=scan_images)
         traps = fw.last_traps_count
         print(f"[SightGate Layer 1 (DOM + Attrs + OCR)] Total hidden traps caught: {traps}")
         print(f"[SightGate Layer 1] Clean visible text preview:\n{clean_text[:350].strip()}\n")
