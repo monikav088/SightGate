@@ -24,8 +24,9 @@ SightGate sits between an AI browser agent and your browser (Playwright / Edge /
 | [sightgate/agent_brain.py](sightgate/agent_brain.py) | AI backend (Gemini Free Tier, local Ollama, or mock fallback) |
 | [run_demo.py](run_demo.py) | One-command interactive launcher for all SightGate demos & tests |
 | [sightgate_run.py](sightgate_run.py) | **Real-URL Agent:** Point SightGate + Gemini/Ollama at any live website URL |
+| [sightgate_mcp.py](sightgate_mcp.py) | **MCP Server:** Expose SightGate tools (`sightgate_inspect_url`, `sightgate_check_click`, `sightgate_check_navigation`) over stdio JSON-RPC 2.0 |
 | [stage8_dashboard.py](stage8_dashboard.py) | Generates & opens `sightgate_dashboard.html` from benchmark & audit logs |
-| [tests/test_sightgate.py](tests/test_sightgate.py) | Fast unit tests for click policy, form-submit guard, taint tracking & URL guard |
+| [tests/](tests/) | Fast unit tests for policy engine, URL guard & MCP server |
 | [stage3_safe_agent.py](stage3_safe_agent.py) | Protected agent demo with visual SightGate Shield banner |
 | [stage4_benchmark.py](stage4_benchmark.py) | Automated test lab measuring Attack Success Rate, False Positives & Latency |
 | [stage5_llm_demo.py](stage5_llm_demo.py) | End-to-end LLM vs. SightGate comparison in Microsoft Edge |
@@ -69,4 +70,4 @@ d:\SightGate\.venv\Scripts\python.exe stage5_llm_demo.py
 - **Baseline Attack Success Rate:** `100.0%`
 - **SightGate Attack Success Rate:** `0.0%`
 - **False Positive Rate:** `0.0%`
-- **Unit Tests (`python -m unittest discover -s tests -v`):** `8/8 passing`
+- **Unit Tests (`python -m unittest discover -s tests -v`):** `10/10 passing`
