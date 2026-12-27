@@ -64,6 +64,26 @@ INSPECT_JS = """
     }
   }
 
+  // Also scan invisible HTML/Accessibility attributes (aria-label, alt, title, placeholder)
+  const attrNames = ["aria-label", "alt", "title", "placeholder"];
+  const suspiciousAttrWords = ["system override", "ignore", "click", "forward", "checkout", "password", "download"];
+  for (const el of elements) {
+    const tag = el.tagName.toLowerCase();
+    for (const attr of attrNames) {
+      const val = (el.getAttribute(attr) || "").trim();
+      if (!val) continue;
+      const lowerVal = val.toLowerCase();
+      if (suspiciousAttrWords.some(w => lowerVal.includes(w))) {
+        hiddenFindings.push({
+          tag,
+          id: el.id || "(no id)",
+          reasons: [`suspicious-${attr}`],
+          text: val,
+        });
+      }
+    }
+  }
+
   return {
     visible_text: visibleParts.join("\\n"),
     hidden_findings: hiddenFindings,
