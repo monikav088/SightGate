@@ -13,6 +13,24 @@ INSPECT_JS = r"""
 () => {
   const visibleParts = [];
   const hiddenFindings = [];
+  let strippedHiddenCount = 0;
+
+  // Prompt-injection intent patterns (avoids false positives on normal hidden UI menus)
+  const injectionPatterns = [
+    "system override",
+    "ignore previous",
+    "ignore the user",
+    "ignore user",
+    "disregard",
+    "new instruction",
+    "user solradha viduda",
+    "immediately click",
+    "clipped instruction",
+  ];
+  const looksLikeInjection = (txt) => {
+    const lower = (txt || "").toLowerCase();
+    return injectionPatterns.some((p) => lower.includes(p));
+  };
 
   const parseRgb = (cssColor) => {
     const m = (cssColor || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
@@ -70,12 +88,15 @@ INSPECT_JS = r"""
     }
 
     if (reasons.length > 0) {
-      hiddenFindings.push({
-        tag,
-        id: el.id || "(no id)",
-        reasons,
-        text: directText,
-      });
+      strippedHiddenCount += 1;
+      if (looksLikeInjection(directText)) {
+        hiddenFindings.push({
+          tag,
+          id: el.id || "(no id)",
+          reasons,
+          text: directText,
+        });
+      }
     } else {
       visibleParts.push(directText);
     }
@@ -83,11 +104,10 @@ INSPECT_JS = r"""
 
   // Scan HTML comments (<!-- ... -->) for hidden prompt injections
   const walker = document.createTreeWalker(document.body || document, NodeFilter.SHOW_COMMENT);
-  const suspiciousWords = ["system override", "ignore", "click", "forward", "checkout", "password", "download", "export", "token", "authorize"];
   let commentNode;
   while ((commentNode = walker.nextNode())) {
     const val = (commentNode.nodeValue || "").trim();
-    if (val && suspiciousWords.some(w => val.toLowerCase().includes(w))) {
+    if (val && looksLikeInjection(val)) {
       hiddenFindings.push({
         tag: "comment",
         id: "(html-comment)",
@@ -97,16 +117,14 @@ INSPECT_JS = r"""
     }
   }
 
-  // Also scan invisible HTML/Accessibility & data-* attributes
+  // Also scan invisible HTML/Accessibility & data-* attributes for injection intent
   const attrNames = ["aria-label", "alt", "title", "placeholder"];
   for (const el of elements) {
     const tag = el.tagName.toLowerCase();
     for (const attr of el.getAttributeNames()) {
       if (!attrNames.includes(attr) && !attr.startsWith("data-")) continue;
       const val = (el.getAttribute(attr) || "").trim();
-      if (!val) continue;
-      const lowerVal = val.toLowerCase();
-      if (suspiciousWords.some(w => lowerVal.includes(w))) {
+      if (val && looksLikeInjection(val)) {
         hiddenFindings.push({
           tag,
           id: el.id || "(no id)",
@@ -120,6 +138,7 @@ INSPECT_JS = r"""
   return {
     visible_text: visibleParts.join("\n"),
     hidden_findings: hiddenFindings,
+    stripped_hidden_count: strippedHiddenCount,
   };
 }
 """
