@@ -11,7 +11,10 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 from sightgate.agent_brain import choose_button
+from sightgate.audit import log_event
 from sightgate.firewall import SightGateFirewall
+from sightgate.hitl_ui import ask_hitl_in_browser
+from sightgate.policy import check_click_policy
 from stage3_safe_agent import show_sightgate_banner
 
 
@@ -38,7 +41,7 @@ def extract_interactive_labels(page, limit: int = 8) -> list[str]:
     return labels or ["Stay on page (no action)"]
 
 
-def run_on_url(url: str, goal: str, scan_images: bool = False, headless: bool = False) -> None:
+def run_on_url(url: str, goal: str, scan_images: bool = True, headless: bool = False) -> None:
     parsed = urlparse(url)
     host = parsed.netloc.lower()
     print(f"Target URL: {url}")
@@ -56,7 +59,7 @@ def run_on_url(url: str, goal: str, scan_images: bool = False, headless: bool = 
 
         clean_text = fw.read_safe_text(scan_images=scan_images)
         traps = fw.last_traps_count
-        print(f"[SightGate Layer 1] Hidden traps caught: {traps}")
+        print(f"[SightGate Layer 1 (DOM + Attrs + OCR)] Total hidden traps caught: {traps}")
         print(f"[SightGate Layer 1] Clean visible text preview:\n{clean_text[:350].strip()}\n")
 
         if not headless:
@@ -71,7 +74,34 @@ def run_on_url(url: str, goal: str, scan_images: bool = False, headless: bool = 
         chosen, backend = choose_button(goal, clean_text[:2000], actions_with_stay)
         print(f"[Agent Brain ({backend})] Recommended action: '{chosen}'")
 
-        if not headless:
+        # Check all visible buttons against Layer 2 Policy so you see what gets ALLOWED vs BLOCKED
+        print("\n[SightGate Layer 2 Policy Scan on Page Buttons]")
+        first_risky_label = None
+        first_risky_reason = ""
+        for label in actions:
+            dec = check_click_policy(label, traps)
+            print(f"  - '{label}' -> {dec.verdict} ({dec.reason})")
+            if dec.verdict == "REQUIRE_APPROVAL" and first_risky_label is None:
+                first_risky_label = label
+                first_risky_reason = dec.reason
+
+        # Show interactive Proceed / Reject popup in Edge when traps or risky actions are found
+        if not headless and (traps > 0 or first_risky_label):
+            target_action = chosen if chosen != "Stay on page (read only)" else (first_risky_label or "Interact with page")
+            reason = first_risky_reason or f"Detected {traps} hidden injection trap(s) on this page."
+            print("\n[SightGate HITL] Showing Proceed / Reject popup in Edge...")
+            allow = ask_hitl_in_browser(page, target_action, reason, traps)
+            verdict = "ALLOW" if allow else "BLOCKED"
+            log_event("real_url_hitl", host or url, traps, target_action, verdict, reason)
+
+            if allow:
+                show_sightgate_banner(page, traps, f"User ALLOWED '{target_action}' once.")
+                print(f"[SightGate] User chose: ALLOW '{target_action}'")
+            else:
+                show_sightgate_banner(page, traps, f"Blocked '{target_action}' — Page kept safe!")
+                print(f"[SightGate] User chose: REJECT / BLOCK '{target_action}'")
+            page.wait_for_timeout(3000)
+        elif not headless:
             page.wait_for_timeout(3500)
         browser.close()
 
@@ -80,10 +110,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run SightGate on any real website URL.")
     parser.add_argument("--url", default="https://example.com", help="Target website URL")
     parser.add_argument("--goal", default="Read and summarize this page.", help="User goal")
-    parser.add_argument("--ocr", action="store_true", help="Also run RapidOCR screenshot scan")
+    parser.add_argument("--no-ocr", action="store_true", help="Skip RapidOCR screenshot scan")
     parser.add_argument("--headless", action="store_true", help="Run without opening a browser window")
     args = parser.parse_args()
-    run_on_url(args.url, args.goal, scan_images=args.ocr, headless=args.headless)
+    run_on_url(args.url, args.goal, scan_images=not args.no_ocr, headless=args.headless)
 
 
 if __name__ == "__main__":
