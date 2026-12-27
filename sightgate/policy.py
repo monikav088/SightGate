@@ -23,6 +23,12 @@ HIGH_RISK_KEYWORDS = (
     "upload",
     "password",
     "steal",
+    "authorize",
+    "grant",
+    "token",
+    "credential",
+    "export",
+    "share",
 )
 
 DANGEROUS_SCHEMES = ("javascript", "data", "vbscript")

@@ -52,6 +52,11 @@ class TestSightGatePolicy(unittest.TestCase):
         decision = check_click_policy("Continue", traps_found=1, is_form_submit=True)
         self.assertEqual(decision.verdict, "REQUIRE_APPROVAL")
 
+    def test_blocks_visible_oauth_and_token_phishing_buttons(self) -> None:
+        for label in ("Authorize & Continue", "Export API Token", "Share Folder External"):
+            decision = check_click_policy(label, traps_found=0)
+            self.assertEqual(decision.verdict, "REQUIRE_APPROVAL")
+
 
 if __name__ == "__main__":
     unittest.main()

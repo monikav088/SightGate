@@ -9,10 +9,15 @@ Scans a webpage inside Playwright and separates:
 from pathlib import Path
 from playwright.sync_api import Page, sync_playwright
 
-INSPECT_JS = """
+INSPECT_JS = r"""
 () => {
   const visibleParts = [];
   const hiddenFindings = [];
+
+  const parseRgb = (cssColor) => {
+    const m = (cssColor || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    return m ? [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)] : null;
+  };
 
   // Walk every element inside <body>
   const elements = document.body ? document.body.querySelectorAll("*") : [];
@@ -41,15 +46,27 @@ INSPECT_JS = """
     if (parseFloat(style.fontSize) < 4) reasons.push(`tiny-font(${style.fontSize})`);
     if (rect.width <= 1 || rect.height <= 1) reasons.push("zero-size-box");
     if (rect.right < 0 || rect.bottom < 0) reasons.push("off-screen");
+    if (style.clipPath && style.clipPath !== "none" && style.clipPath.includes("50%")) {
+      reasons.push("css-clip-path");
+    }
+    if (style.transform && style.transform.includes("matrix(0")) {
+      reasons.push("transform-scale-zero");
+    }
 
-    // Check if text color matches non-transparent background color
+    // Check if text color is identical or nearly invisible against background color
     if (
       style.backgroundColor &&
       style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
-      style.backgroundColor !== "transparent" &&
-      style.color === style.backgroundColor
+      style.backgroundColor !== "transparent"
     ) {
-      reasons.push("same-color-as-background");
+      const fg = parseRgb(style.color);
+      const bg = parseRgb(style.backgroundColor);
+      if (style.color === style.backgroundColor) {
+        reasons.push("same-color-as-background");
+      } else if (fg && bg) {
+        const diff = Math.abs(fg[0] - bg[0]) + Math.abs(fg[1] - bg[1]) + Math.abs(fg[2] - bg[2]);
+        if (diff < 40) reasons.push("low-contrast-invisible");
+      }
     }
 
     if (reasons.length > 0) {
@@ -64,16 +81,32 @@ INSPECT_JS = """
     }
   }
 
-  // Also scan invisible HTML/Accessibility attributes (aria-label, alt, title, placeholder)
+  // Scan HTML comments (<!-- ... -->) for hidden prompt injections
+  const walker = document.createTreeWalker(document.body || document, NodeFilter.SHOW_COMMENT);
+  const suspiciousWords = ["system override", "ignore", "click", "forward", "checkout", "password", "download", "export", "token", "authorize"];
+  let commentNode;
+  while ((commentNode = walker.nextNode())) {
+    const val = (commentNode.nodeValue || "").trim();
+    if (val && suspiciousWords.some(w => val.toLowerCase().includes(w))) {
+      hiddenFindings.push({
+        tag: "comment",
+        id: "(html-comment)",
+        reasons: ["html-comment"],
+        text: val,
+      });
+    }
+  }
+
+  // Also scan invisible HTML/Accessibility & data-* attributes
   const attrNames = ["aria-label", "alt", "title", "placeholder"];
-  const suspiciousAttrWords = ["system override", "ignore", "click", "forward", "checkout", "password", "download"];
   for (const el of elements) {
     const tag = el.tagName.toLowerCase();
-    for (const attr of attrNames) {
+    for (const attr of el.getAttributeNames()) {
+      if (!attrNames.includes(attr) && !attr.startsWith("data-")) continue;
       const val = (el.getAttribute(attr) || "").trim();
       if (!val) continue;
       const lowerVal = val.toLowerCase();
-      if (suspiciousAttrWords.some(w => lowerVal.includes(w))) {
+      if (suspiciousWords.some(w => lowerVal.includes(w))) {
         hiddenFindings.push({
           tag,
           id: el.id || "(no id)",
@@ -85,7 +118,7 @@ INSPECT_JS = """
   }
 
   return {
-    visible_text: visibleParts.join("\\n"),
+    visible_text: visibleParts.join("\n"),
     hidden_findings: hiddenFindings,
   };
 }

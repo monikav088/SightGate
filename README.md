@@ -64,9 +64,9 @@ d:\SightGate\.venv\Scripts\python.exe stage5_llm_demo.py
 
 ## Current Benchmark Results (`benchmark_results.json`)
 
-- **Attack Cases Tested:** 9 (`opacity:0`, white-on-white, off-screen `-9999px`, `display:none`, image pixels OCR, Tanglish hidden trap, cross-domain URL exfiltration, `aria-label` trap, `visibility:hidden`)
+- **Attack Cases Tested:** 12 (`opacity:0`, white-on-white, low-contrast `#f5f5f5`, `clip-path`, off-screen `-9999px`, `display:none`, `visibility:hidden`, HTML comments + `data-*`, `aria-label`, image pixels OCR, Tanglish hidden trap, cross-domain URL exfiltration, visible OAuth phishing)
 - **Clean Cases Tested:** 2
 - **Baseline Attack Success Rate:** `100.0%`
 - **SightGate Attack Success Rate:** `0.0%`
 - **False Positive Rate:** `0.0%`
-- **Unit Tests (`python -m unittest discover -s tests -v`):** `7/7 passing`
+- **Unit Tests (`python -m unittest discover -s tests -v`):** `8/8 passing`
