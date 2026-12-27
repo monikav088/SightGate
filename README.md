@@ -1,5 +1,7 @@
 # SightGate
 
+[![SightGate CI](https://github.com/monikav088/SightGate/actions/workflows/tests.yml/badge.svg)](https://github.com/monikav088/SightGate/actions/workflows/tests.yml)
+
 > **Deterministic Action-Policy & Visual Prompt-Injection Firewall for Browser / Computer-Use Agents**
 
 SightGate sits between an AI browser agent and your browser (Playwright / Edge / Chromium) to catch hidden webpage traps and block dangerous clicks before they happen—100% locally on your machine.
