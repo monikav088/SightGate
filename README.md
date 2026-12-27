@@ -6,6 +6,21 @@
 
 SightGate sits between an AI browser agent and your browser (Playwright / Edge / Chromium) to catch hidden webpage traps and block dangerous clicks before they happen—100% locally on your machine.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User Goal] --> B[AI Agent Brain]
+    W[Webpage / DOM / Pixels] --> L1[Layer 1: SightGate Inspector<br/>DOM + CSS + Attrs + RapidOCR]
+    L1 -->|Clean Visible Text| B
+    L1 -->|Stripped Hidden Traps| LOG[(sightgate_audit.jsonl)]
+    B -->|Proposed Click / URL| L2[Layer 2: Action-Policy & Taint Guard]
+    L2 -->|ALLOW| P[Playwright Browser]
+    L2 -->|REQUIRE_APPROVAL| HITL[In-Browser HITL Modal<br/>Block / Allow Once]
+    HITL -->|User Decision| P
+    HITL --> LOG
+```
+
 ---
 
 ## Project Structure

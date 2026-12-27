@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sightgate"
+version = "2.1.0"
+description = "Deterministic Action-Policy & Visual Prompt-Injection Firewall for Browser Agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "playwright>=1.50.0",
+  "rapidocr-onnxruntime>=1.2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["sightgate*"]
