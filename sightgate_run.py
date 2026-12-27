@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 from sightgate.agent_brain import choose_button
 from sightgate.audit import log_event
 from sightgate.firewall import SightGateFirewall
-from sightgate.hitl_ui import ask_hitl_in_browser
+from sightgate.hitl_ui import ask_hitl_in_browser, show_safe_popup_in_browser
 from sightgate.policy import check_click_policy
 from stage3_safe_agent import show_sightgate_banner
 
@@ -109,9 +109,12 @@ def run_on_url(url: str, goal: str, scan_images: bool = True, headless: bool = F
             else:
                 show_sightgate_banner(page, traps, f"Blocked '{target_action}' — Page kept safe!")
                 print(f"[SightGate] User chose: REJECT / BLOCK '{target_action}'")
-            page.wait_for_timeout(3000)
+            page.wait_for_timeout(2000)
         elif not headless:
-            page.wait_for_timeout(3500)
+            print("\n[SightGate] Page is clean! Showing 'Verified Safe' popup in Edge...")
+            log_event("real_url_safe", host or url, 0, "inspect", "ALLOW", "No hidden traps or risky actions")
+            show_safe_popup_in_browser(page, host or url, "No hidden traps or risky buttons detected.")
+            page.wait_for_timeout(1500)
         browser.close()
 
 
