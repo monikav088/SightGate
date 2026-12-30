@@ -45,7 +45,7 @@ class SightGateFirewall:
                 self.session.blocked_actions.append(url)
                 return False
 
-        self.page.goto(url)
+        self.page.goto(url, wait_until="domcontentloaded", timeout=20000)
         return True
 
     def read_safe_text(self, scan_images: bool = True) -> str:

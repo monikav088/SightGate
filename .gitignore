@@ -3,5 +3,6 @@ __pycache__/
 *.pyc
 sightgate_audit.jsonl
 benchmark_results.json
+live_eval_results.json
 sightgate_dashboard.html
 .env
