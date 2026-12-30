@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "SightGate — AI Prompt-Injection Shield",
+  "version": "2.2.0",
+  "description": "Detects hidden DOM/CSS/accessibility prompt-injection traps and flags risky AI actions locally in your browser.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Scan this page with SightGate"
+  }
+}

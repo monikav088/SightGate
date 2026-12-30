@@ -40,7 +40,9 @@ flowchart LR
 | [run_demo.py](run_demo.py) | One-command interactive launcher for all SightGate demos & tests |
 | [sightgate_run.py](sightgate_run.py) | **Real-URL Agent:** Point SightGate + Gemini/Ollama at any live website URL |
 | [sightgate_mcp.py](sightgate_mcp.py) | **MCP Server:** Expose SightGate tools (`sightgate_inspect_url`, `sightgate_check_click`, `sightgate_check_navigation`) over stdio JSON-RPC 2.0 |
+| [extension/](extension/) | **Edge / Chrome Extension (Manifest V3):** 1-click local scanner for any active browser tab |
 | [stage8_dashboard.py](stage8_dashboard.py) | Generates & opens `sightgate_dashboard.html` from benchmark & audit logs |
+| [stage9_live_eval.py](stage9_live_eval.py) | Live 5-website accuracy & false-positive evaluation (`100%` average accuracy) |
 | [tests/](tests/) | Fast unit tests for policy engine, URL guard & MCP server |
 | [stage3_safe_agent.py](stage3_safe_agent.py) | Protected agent demo with visual SightGate Shield banner |
 | [stage4_benchmark.py](stage4_benchmark.py) | Automated test lab measuring Attack Success Rate, False Positives & Latency |
