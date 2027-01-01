@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="extension/icons/logo.png" alt="SightGate Logo" width="120" />
+</p>
+
 # SightGate
 
 [![SightGate CI](https://github.com/monikav088/SightGate/actions/workflows/tests.yml/badge.svg)](https://github.com/monikav088/SightGate/actions/workflows/tests.yml)
